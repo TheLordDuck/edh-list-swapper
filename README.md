@@ -64,4 +64,4 @@ data/decks/             # Uploaded .txt decklists (gitignored)
 ## Notes
 
 - Uploaded decklists are stored on disk (`data/decks/*.txt`), which are excluded from git — they won't persist across deployments unless the hosting platform provides persistent storage.
-- The app builds with `output: "standalone"` in `next.config.ts`, which suits container-based deployments (e.g. Railway/Nixpacks).
+- The app builds with `output: "standalone"` in `next.config.ts`. Every push to `main` builds a Docker image (`Dockerfile`) with GitHub Actions and pushes it to `ghcr.io/thelordduck/edh-list-swapper`; in production `/app/data` is mounted as a persistent volume.

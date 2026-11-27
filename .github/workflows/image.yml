@@ -1,5 +1,5 @@
-# Builds the production image with Nixpacks (same builder Coolify used) and
-# pushes it to GHCR. The VPS pulls :latest via `podman auto-update`.
+# Builds the production image from the Dockerfile and pushes it to GHCR.
+# The VPS pulls :latest via `podman auto-update`.
 name: Build image
 
 on:
@@ -17,7 +17,6 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/thelordduck/${{ github.event.repository.name }}
-  NIXPACKS_VERSION: 1.41.0
 
 jobs:
   build:
@@ -25,16 +24,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Nixpacks
-        run: |
-          curl -fsSL "https://github.com/railwayapp/nixpacks/releases/download/v${NIXPACKS_VERSION}/nixpacks-v${NIXPACKS_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
-            | sudo tar -xz -C /usr/local/bin nixpacks
+      - uses: docker/setup-buildx-action@v4
 
-      - name: Log in to GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build
-        run: nixpacks build . --name "$IMAGE:latest" --tag "$IMAGE:${{ github.sha }}"
-
-      - name: Push
-        run: docker push --all-tags "$IMAGE"
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
