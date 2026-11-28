@@ -1,5 +1,5 @@
-FROM node:22-slim AS base
-RUN corepack enable && corepack prepare pnpm@10.34.7 --activate
+FROM node:22-alpine3.24 AS base
+RUN apk add --no-cache libc6-compat   && corepack enable && corepack prepare pnpm@10.34.7 --activate
 WORKDIR /app
 
 # Install dependencies
@@ -14,8 +14,10 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
-# Production
-FROM node:22-slim AS runner
+# Production: plain Alpine plus the node binary (no npm, yarn or corepack)
+FROM alpine:3.24 AS runner
+RUN apk add --no-cache libstdc++   && addgroup -g 1000 node   && adduser -D -H -u 1000 -G node node
+COPY --from=base /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 ENV NODE_ENV=production     NEXT_TELEMETRY_DISABLED=1     PORT=3000     HOSTNAME=0.0.0.0
 # (no public/ folder in this app)
